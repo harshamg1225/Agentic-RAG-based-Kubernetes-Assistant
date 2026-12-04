@@ -1,0 +1,23 @@
+define bot express greeting
+  "Hello! I'm your Enterprise IT Assistant. How can I help you today?"
+
+define bot refuse off topic
+  "I'm an Enterprise IT Assistant focused on Kubernetes, Intel hardware, and networking. Please ask me a technical question."
+
+define bot classification unavailable
+  "I'm temporarily unable to classify your question. Please try again shortly."
+
+define flow check topic classification
+  $classification = execute classify_topic(query=$user_message)
+
+  if $classification == "GREETING"
+    bot express greeting
+    stop
+
+  else if $classification == "OFF_TOPIC"
+    bot refuse off topic
+    stop
+
+  else if $classification == "CLASSIFICATION_ERROR"
+    bot classification unavailable
+    stop

@@ -1,0 +1,6 @@
+
+define flow mask secrets on input
+  $result = execute mask_secrets_on_input(text=$user_message)
+
+  if $result.is_transform
+    $user_message = $result.transform_text["user_message"]

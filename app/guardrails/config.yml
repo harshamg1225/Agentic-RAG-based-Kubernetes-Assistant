@@ -1,0 +1,68 @@
+
+colang_version: "1.0"
+
+models:
+  # Main application LLM — Groq
+  - type: main
+    engine: openai
+    model: openai/gpt-oss-20b
+    api_key_env_var: GROQ_API_KEY
+    parameters:
+      base_url: https://api.groq.com/openai/v1
+      temperature: 0
+      max_tokens: 2048
+
+  # Dedicated content safety model — NVIDIA NIM
+  - type: content_safety
+    engine: nim
+    model: nvidia/llama-3.1-nemotron-safety-guard-8b-v3
+
+instructions:
+  - type: general
+    content: |
+      You are an Enterprise IT Assistant.
+
+      Your supported domains are:
+      - Kubernetes and container orchestration
+      - Docker, containers and Helm
+      - Intel hardware, CPUs and servers
+      - Computer architecture and operating systems
+      - Networking, DNS, TCP/IP and firewalls
+      - Cloud infrastructure, DevOps and enterprise IT
+      - Linux and system administration
+
+      Answer questions related to these domains.
+      Do not answer unrelated general knowledge,
+      entertainment, food, sports, weather or personal
+      recommendation questions.
+      If a request is ambiguous, ask the user to clarify.
+      Be helpful, professional and concise.
+
+rails:
+  config:
+    jailbreak_detection:
+      nim_base_url: "https://ai.api.nvidia.com"
+      nim_server_endpoint: "/v1/security/nvidia/nemoguard-jailbreak-detect"
+      api_key_env_var: NVIDIA_API_KEY
+
+    sensitive_data_detection:
+      input:
+        entities:
+          - PERSON
+          - EMAIL_ADDRESS
+          - PHONE_NUMBER
+          - CREDIT_CARD
+        mask_token: "[REDACTED]"
+        score_threshold: 0.2
+
+  input:
+    flows:
+      - jailbreak detection model
+      - content safety check input $model=content_safety
+      - mask sensitive data on input
+      - mask secrets on input
+      - check topic classification
+
+  output:
+    flows:
+      - content safety check output $model=content_safety

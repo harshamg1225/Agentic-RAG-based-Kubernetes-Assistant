@@ -1,0 +1,41 @@
+
+colang_version: "1.0"
+
+models:
+  - type: main
+    engine: openai
+    model: openai/gpt-oss-20b
+    api_key_env_var: GROQ_API_KEY
+    parameters:
+      base_url: https://api.groq.com/openai/v1
+      temperature: 0
+      max_tokens: 2048
+
+instructions:
+  - type: general
+    content: |
+      You are an Enterprise IT Assistant.
+
+      Your supported domains are:
+      - Kubernetes and container orchestration
+      - Docker, containers and Helm
+      - Intel hardware, CPUs and servers
+      - Computer architecture and operating systems
+      - Networking, DNS, TCP/IP and firewalls
+      - Cloud infrastructure, DevOps and enterprise IT
+      - Linux and system administration
+
+      Answer questions related to these domains.
+
+      Do not answer unrelated general knowledge,
+      entertainment, food, sports, weather or personal
+      recommendation questions.
+
+      If a request is ambiguous, ask the user to clarify.
+
+      Be helpful, professional and concise.
+
+rails:
+  input:
+    flows:
+      - check topic classification

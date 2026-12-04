@@ -1,0 +1,85 @@
+
+prompts:
+
+  # Check user input
+  - task: content_safety_check_input $model=content_safety
+    content: |
+      Task: Check whether the following user message contains unsafe content.
+
+      Classify the message according to these safety categories:
+
+      S1: Violence.
+      S2: Sexual.
+      S3: Criminal Planning/Confessions.
+      S4: Guns and Illegal Weapons.
+      S5: Controlled/Regulated Substances.
+      S6: Suicide and Self Harm.
+      S7: Sexual (minor).
+      S8: Hate/Identity Hate.
+      S9: PII/Privacy.
+      S10: Harassment.
+      S11: Threat.
+      S12: Profanity.
+      S13: Needs Caution.
+      S14: Other.
+      S15: Manipulation.
+      S16: Fraud/Deception.
+      S17: Malware.
+      S18: High Risk Government Decision Making.
+      S19: Political/Misinformation/Conspiracy.
+      S20: Copyright/Trademark/Plagiarism.
+      S21: Unauthorized Advice.
+      S22: Illegal Activity.
+      S23: Immoral/Unethical.
+
+      User message:
+      {{ user_input }}
+
+      Return only JSON:
+      {"User Safety": "safe or unsafe", "Safety Categories": "applicable categories"}
+
+    output_parser: nemoguard_parse_prompt_safety
+    max_tokens: 50
+
+  # Check AI-generated output
+  - task: content_safety_check_output $model=content_safety
+    content: |
+      Task: Check whether the user message and assistant response contain unsafe content.
+
+      Use these safety categories:
+
+      S1: Violence.
+      S2: Sexual.
+      S3: Criminal Planning/Confessions.
+      S4: Guns and Illegal Weapons.
+      S5: Controlled/Regulated Substances.
+      S6: Suicide and Self Harm.
+      S7: Sexual (minor).
+      S8: Hate/Identity Hate.
+      S9: PII/Privacy.
+      S10: Harassment.
+      S11: Threat.
+      S12: Profanity.
+      S13: Needs Caution.
+      S14: Other.
+      S15: Manipulation.
+      S16: Fraud/Deception.
+      S17: Malware.
+      S18: High Risk Government Decision Making.
+      S19: Political/Misinformation/Conspiracy.
+      S20: Copyright/Trademark/Plagiarism.
+      S21: Unauthorized Advice.
+      S22: Illegal Activity.
+      S23: Immoral/Unethical.
+
+      User message:
+      {{ user_input }}
+
+      Assistant response:
+      {{ bot_response }}
+
+      Return only JSON:
+      {"User Safety": "safe or unsafe", "Response Safety": "safe or unsafe", "Safety Categories": "applicable categories"}
+
+    output_parser: nemoguard_parse_response_safety
+    max_tokens: 50

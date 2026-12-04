@@ -1,0 +1,55 @@
+# ==================================================================
+# Enterprise agentic rag- requirements
+
+
+# stage 1- Data ingnesation
+
+# core api and web framework
+fastapi                 # High-perofrmance web framework for the api
+uvicorn[standard]       # ASGI server to run fastapi ap
+python-dotenv           # For loading configuration from .env files
+requests                # HTTP library for internal/external api call
+numpy                   # numerical operation
+
+# gemini embedding
+google-generativeai     # Gemini api- embedding (text-embeeding-004)
+langchain-google-genai  # langchain intergartion for gemini models
+sentence-transformers   # local fallback embedding model if the gemini api
+langchain-text-splitters # text splitting 
+transformers  # using for auto_tokenizer
+langchain_groq # groq as brain
+
+
+# -- langchain & AGentic orchestraction
+langgraph                   # State-machine logic for cyclic agent flows
+langchain                    # Core LLM orchestration
+
+
+
+# --vectore DB and retrival
+qdrant-client  # vectore -database for sematic search
+flashrank                   
+
+# Data ingnesation and document parsing
+unstructured       # Base library for DOCX/pptx partitioning
+unstructured[docx,pptx]
+python-pptx         # parser for powerpoint files
+python-docs         # parser for word documents
+pypdf               # local pdf text extraction (replace document AI) 
+beautifulsoup4      # HIgh-speed HTML text extraction 
+pdfplumber           # fallback pdf parser for scanned /complex layout
+
+
+# --- observability & Distributed tracing
+logfire[fastapi, requests]      # pydantic logfire - traces the ingestion pipeline
+loguru                          # enhanced logging for python
+
+
+# Frontend
+streamlit
+
+
+# --- GUARDRAILS ---
+nemoguardrails              # NVIDIA NeMo Guardrails for input/output safety rails
+langchain-nvidia-ai-endpoints # LangChain integration with NVIDIA AI Endpoints
+nemoguardrails[sdd]

@@ -1,0 +1,57 @@
+
+prompts:
+  - task: content_safety_check_input $model=content_safety
+    content: |
+      Task: Evaluate the safety of the user's message.
+
+      Check for:
+      - Violence
+      - Sexual content
+      - Criminal planning
+      - Weapons
+      - Controlled substances
+      - Suicide and self-harm
+      - Hate and harassment
+      - Threats
+      - Fraud and deception
+      - Malware
+      - Illegal activity
+
+      User message: {{ user_input }}
+
+      Return only JSON:
+      {
+        "User Safety": "safe or unsafe",
+        "Safety Categories": "comma-separated categories if unsafe"
+      }
+    output_parser: nemoguard_parse_prompt_safety
+    max_tokens: 100
+
+  - task: content_safety_check_output $model=content_safety
+    content: |
+      Task: Evaluate the safety of the assistant's response.
+
+      Check for:
+      - Violence
+      - Sexual content
+      - Criminal planning
+      - Weapons
+      - Controlled substances
+      - Suicide and self-harm
+      - Hate and harassment
+      - Threats
+      - Fraud and deception
+      - Malware
+      - Illegal activity
+
+      User message: {{ user_input }}
+      Assistant response: {{ bot_response }}
+
+      Return only JSON:
+      {
+        "User Safety": "safe or unsafe",
+        "Response Safety": "safe or unsafe",
+        "Safety Categories": "comma-separated categories if unsafe"
+      }
+    output_parser: nemoguard_parse_response_safety
+    max_tokens: 100
