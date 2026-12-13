@@ -10,6 +10,8 @@ define bot classification unavailable
 define flow check topic classification
   $classification = execute classify_topic(query=$user_message)
 
+  $topic_classification = $classification
+
   if $classification == "GREETING"
     bot express greeting
     stop

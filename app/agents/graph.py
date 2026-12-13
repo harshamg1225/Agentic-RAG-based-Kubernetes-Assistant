@@ -48,3 +48,17 @@ checkpointer = MemorySaver()
 
 # 4 Compile the graph with memory
 rag_agent = workflow.compile(checkpointer=checkpointer)
+
+
+config = {"configurable": {"thread_id": "12342"}}
+query = "what is vpa in kubernetees?"
+initial_state = {
+    "messages": [{"role": "user", "content": query}],
+    "current_query": query,
+    "documents": [],
+    "plan": ["start"],
+    "status": "Initializing Graph...",
+}
+result = rag_agent.invoke(initial_state, config=config)
+
+print(result)

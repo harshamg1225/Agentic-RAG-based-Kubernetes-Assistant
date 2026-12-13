@@ -1,33 +1,44 @@
-# ------------------------------------------------ #
-# CRITICAL: logfire must be configured before all other imports
-# so that spans feom all modhules are captured from the start.
+# ------------------------------------------------
+# Configure Logfire before application imports
+# ------------------------------------------------
 
-# ------------------------------------------------- #
-import logfire
 import os
+import logfire
 from dotenv import load_dotenv
-from pydantic import BaseModel
-from typing import Optional
-import traceback
 
 load_dotenv()
 
-
-# Now safe to import app modhules -  logfire is already active
-
-from fastapi import FastAPI, Response
-from app.agents.graph import rag_agent
-from app.guardrails.rails import initialize_rails, guard
-
-
-# Initialize FastAPI
-app = FastAPI(title="Enterprise Agentic RAG API")
 logfire.configure(token=os.getenv("LOGFIRE_TOKEN"))
+
+# ------------------------------------------------
+# Application imports
+# ------------------------------------------------
+
+import traceback
+
+from typing import Optional
+from fastapi import FastAPI, Response, HTTPException
+from pydantic import BaseModel
+
+from app.agents.graph import rag_agent
+from app.guardrails.rails import guard
+
+
+# ------------------------------------------------
+# FastAPI initialization
+# ------------------------------------------------
+
+app = FastAPI(title="Enterprise Agentic RAG API")
 
 
 @app.on_event("startup")
-def startup_event():
-    initialize_rails()
+async def startup_event():
+    logfire.info("Enterprise Agentic RAG API started")
+
+
+# ------------------------------------------------
+# Request schema
+# ------------------------------------------------
 
 
 class QueryRequest(BaseModel):
@@ -35,63 +46,110 @@ class QueryRequest(BaseModel):
     thread_id: Optional[str] = "default_user"
 
 
+# ------------------------------------------------
+# Home endpoint
+# ------------------------------------------------
+
+
 @app.get("/")
 def home():
-    return {"message": "Enterprise Langgraph RAG API is live."}
+    return {"message": "Enterprise LangGraph RAG API is live."}
+
+
+# ------------------------------------------------
+# Graph visualization
+# ------------------------------------------------
 
 
 @app.get("/graph")
 def get_graph_image():
-    """
-    Return the Mermaid image off the agent's workflow.
-    """
     try:
         png_bytes = rag_agent.get_graph().draw_mermaid_png()
+
         return Response(content=png_bytes, media_type="image/png")
+
     except Exception as e:
-        return {"error": f"Could not generate graph image:{e}"}
+        logfire.error(f"Graph visualization failed: {e}")
+
+        return {"error": f"Could not generate graph image: {e}"}
+
+
+# ------------------------------------------------
+# Main query endpoint
+# ------------------------------------------------
 
 
 @app.post("/query")
-def query(request: QueryRequest):
-    """
-    Executes the LangGraph RAG flow with memory using a post request
-    """
-    q = request.q
-    thread_id = request.thread_id
+async def query(request: QueryRequest):
 
-    initial_state = {
-        "messages": [{"role": "user", "content": q}],
-        "current_query": q,
-        "documents": [],
-        "plan": ["start"],
-        "status": "Initializing Graph...",
-    }
+    original_query = request.q.strip()
+    thread_id = request.thread_id or "default_user"
 
-    # configuration for memory (thread ID)
-    config = {"configurable": {"thread_id": thread_id}}
+    if not original_query:
+        raise HTTPException(status_code=400, detail="Query cannot be empty.")
 
     try:
-        # Gate 1 : NeMO guardrails- blocks off-topic , jailbreaks, and handles dialog
-        rail_fired, rail_response = guard(q)
+        # ----------------------------------------
+        # GATE 1: NeMo Guardrails
+        # ----------------------------------------
 
-        if rail_fired:
-            logfire.info(f"Request blocked by guardrails | thread={thread_id}")
+        logfire.info(f"Running input guardrails | thread={thread_id}")
+
+        guard_result = await guard(original_query)
+
+        # ----------------------------------------
+        # BLOCKED REQUEST
+        # ----------------------------------------
+
+        if not guard_result["allowed"]:
+            logfire.info(
+                f"Request blocked by guardrails | "
+                f"reason={guard_result['reason']} | "
+                f"thread={thread_id}"
+            )
 
             return {
-                "question": q,
-                "answer": rail_response,
-                "thought_process": ["Intent:Guardrails Fired", "Retrieval:skipped"],
-                "status": "Blocked by guardrails.",
+                "question": original_query,
+                "answer": guard_result["response"],
+                "thought_process": [
+                    "NeMo input validation",
+                    f"Request handled: {guard_result['reason']}",
+                    "LangGraph execution skipped",
+                ],
+                "status": "Blocked by guardrails",
                 "source": [],
             }
 
-        # langgraph RAG pipeline
-        # Run the graph synchronously to preserve logfire context variables
-        final_output = rag_agent.invoke(initial_state, config=config)
+        # ----------------------------------------
+        # SANITIZED QUERY
+        # ----------------------------------------
+
+        sanitized_query = guard_result["query"]
+
+        logfire.info(f"Request passed input guardrails | thread={thread_id}")
+
+        # ----------------------------------------
+        # GATE 2: LangGraph Agentic RAG
+        # ----------------------------------------
+
+        initial_state = {
+            "messages": [{"role": "user", "content": sanitized_query}],
+            "current_query": sanitized_query,
+            "documents": [],
+            "plan": ["start"],
+            "status": "Initializing Graph...",
+        }
+
+        config = {"configurable": {"thread_id": thread_id}}
+
+        final_output = await rag_agent.ainvoke(initial_state, config=config)
+
+        # ----------------------------------------
+        # FINAL RESPONSE
+        # ----------------------------------------
 
         return {
-            "question": q,
+            "question": original_query,
             "answer": final_output.get("final_answer"),
             "thought_process": final_output.get("plan"),
             "status": final_output.get("status"),
@@ -99,15 +157,16 @@ def query(request: QueryRequest):
         }
 
     except Exception as e:
-        print("\n ============== Langraph error")
         traceback.print_exc()
-        print("============================================")
 
-        logfire.error(f"Backend Execution Failed:{e}")
+        logfire.error(f"Backend execution failed: {str(e)}")
 
         return {
-            "question": q,
-            "answer": "I apologize, but i encountered an internal error while proceesing your request. please try again later.",
+            "question": original_query,
+            "answer": (
+                "I apologize, but I encountered an internal "
+                "error while processing your request."
+            ),
             "thought_process": ["Error encountered during execution"],
             "status": "error",
             "source": [],
