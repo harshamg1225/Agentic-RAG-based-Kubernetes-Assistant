@@ -39,17 +39,23 @@ async def classify_topic(query: str) -> str:
 
     Classification:
     """
+    try:
+        response = await llm.ainvoke(prompt)
 
-    response = await llm.ainvoke(prompt)
+        result = response.content.strip().upper()
 
-    result = response.content
+        if result not in {
+            "GREETING",
+            "ON_TOPIC",
+            "OFF_TOPIC"
+        }:
+            raise ValueError(
+                f"Unexpected classification: {result!r}"
+            )
 
-    if not result or not result.strip():
-        raise ValueError("Groq returned an empty response")
+        return result
 
-    result = result.strip().upper()
-
-    if result not in {"GREETING", "ON_TOPIC", "OFF_TOPIC"}:
-        raise ValueError(f"Unexpected classification: {result!r}")
-
-    return result
+    except Exception as e:
+        print(f"Topic classification failed: {e}")
+        return "CLASSIFICATION_ERROR"
+    

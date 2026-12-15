@@ -50,7 +50,7 @@ checkpointer = MemorySaver()
 rag_agent = workflow.compile(checkpointer=checkpointer)
 
 
-config = {"configurable": {"thread_id": "12342"}}
+'''config = {"configurable": {"thread_id": "12342"}}
 query = "what is vpa in kubernetees?"
 initial_state = {
     "messages": [{"role": "user", "content": query}],
@@ -61,4 +61,4 @@ initial_state = {
 }
 result = rag_agent.invoke(initial_state, config=config)
 
-print(result)
+print(result)'''
